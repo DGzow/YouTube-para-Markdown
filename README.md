@@ -208,6 +208,7 @@ confiável.
 | `diagnostico.py` | Diagnóstico de dependências e vídeos problemáticos. |
 | `cerebro.py` | Segundo cérebro: sugere as tags de cada transcrição (dicionário + IA local Ollama). |
 | `cofre.py` | Grava cada transcrição como nota no cofre do Obsidian, com as tags; também leva as antigas (`python cofre.py --apply`). |
+| `agendar_cofre.ps1` | Cria a tarefa do Windows que leva ao cofre, de 15 em 15 min, as transcrições novas (inclusive as da extensão). |
 | `config/` | Ajustes editáveis sem mexer no código: lista de tags (`tags.json`), cofre e modelo (`cerebro.json`). |
 | `CHANGELOG.md` | Histórico e contexto das alterações. |
 

@@ -5,6 +5,36 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não publicado]
 
+### Adicionado — tarefa agendada leva ao cofre o que vier da extensão; revisão de tags no Obsidian (26/11/2026)
+
+- **Pedido:** a extensão também alimentar o segundo cérebro. Ela só baixa o arquivo (cai
+  em `transcripts/avulsos/` pela junção de Downloads) e não fala com o app.
+- **Solução escolhida pelo usuário:** tarefa do Agendador do Windows, criada por
+  [`agendar_cofre.ps1`](agendar_cofre.ps1) ("YouTube para Markdown - cofre do Obsidian"):
+  a cada 15 min e ao entrar no Windows roda `pythonw cofre.py --apply --log cofre.log`.
+  Cobre a extensão, o app e qualquer outra origem, sem mexer na extensão e sem exigir o
+  app aberto. Descartado: a extensão chamar o app (só funcionaria com ele aberto, que é o
+  oposto do motivo de a extensão existir, e pediria permissão nova para `127.0.0.1`).
+- **Cuidados da tarefa:** `IgnoreNew` (rodada nova não começa enquanto a anterior
+  trabalha), limite de 1 h, só com o usuário logado (a unidade H: do Google Drive só
+  existe na sessão dele), `pythonw` (sem janela). Transcrição com menos de 3 min é pulada:
+  o app pode estar gravando a nota dela, e os dois juntos criariam nota em dobro. Nota
+  feita só pelo dicionário (Ollama estava fechado) volta para a fila quando a IA estiver
+  disponível. O log só é criado quando entra vídeo (a primeira versão criava um arquivo
+  vazio a cada rodada; corrigido).
+- **Tags sem a tela do app, conferidas no Obsidian:** toda nota ganha a caixinha
+  `tags_revisadas` (falsa ao nascer) e guarda as tags novas sugeridas em `tags_sugeridas`
+  (antes elas se perdiam). Caixinha marcada (no Obsidian ou pelo "Atualizar tags" do app)
+  = o app nunca mais troca aquelas tags, nem quando o vídeo é transcrito de novo.
+- **Propriedades de terceiros preservadas:** ao atualizar uma nota, o app troca só as
+  propriedades dele (`DO_APP` em `cofre.py`) e mantém qualquer outra posta por você ou por
+  outra ferramenta. Antes, trocava o bloco inteiro.
+- **Cofre:** as 54 notas existentes ganharam `tags_revisadas: false` e, 49 delas, as
+  `tags_sugeridas` tiradas do registro da última rodada (script com simulação antes;
+  tags e corpo intocados).
+- **Testes:** +4 em `tests/test_cofre.py` (49 no total). Tarefa disparada à mão: resultado
+  0; `pythonw` com log testado num cofre temporário.
+
 ### Corrigido — a IA deixou de ver a lista de tags; agora descreve assuntos (26/11/2026)
 
 - **Problema, visto na primeira carga dos 54 vídeos no cofre:** `vida-adulta` em 47,

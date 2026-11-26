@@ -42,6 +42,9 @@ desktop.ini
 # Log do servidor iniciado pelo atalho da Area de Trabalho
 servidor.log
 
+# Log da tarefa agendada que leva transcrições ao cofre (agendar_cofre.ps1)
+cofre.log
+
 # Extensão: dependências e saída dos testes
 extensao/node_modules/
 extensao/testes/saida/*

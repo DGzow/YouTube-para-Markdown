@@ -58,3 +58,9 @@ As duas escolhas ficam guardadas para a próxima vez.
 ## Como instalar
 
 Veja o passo a passo no [README da extensão](../extensao/README.md#instalar-modo-desenvolvedor).
+
+## E o segundo cérebro?
+
+O arquivo baixado pela extensão entra no cofre do Obsidian sozinho, em até 15 minutos,
+com as tags sugeridas (a tarefa agendada confere a pasta das transcrições). Detalhes e
+como revisar as tags: [segundo-cerebro.md](segundo-cerebro.md).

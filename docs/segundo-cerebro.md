@@ -28,6 +28,28 @@ próximos vídeos.
 Numa playlist, cada vídeo entra no cofre sozinho, um depois do outro, sem precisar
 clicar em nada. As caixinhas servem só para corrigir.
 
+## Vídeos baixados pela extensão (ou de qualquer outro jeito)
+
+Uma tarefa do Windows confere a pasta `transcripts/` **a cada 15 minutos** (e quando
+você entra no Windows) e leva ao cofre toda transcrição que ainda não está lá. Funciona
+com o app fechado. Um vídeo baixado pela extensão aparece no cofre em até 15 minutos.
+
+Como não há tela nesse caminho, as tags são conferidas no Obsidian (abaixo).
+
+## Revisar as tags no Obsidian
+
+Toda nota tem, nas propriedades:
+
+- **`tags`**: as tags sugeridas. Dá para tirar ou pôr direto ali.
+- **`tags_sugeridas`**: assuntos que a IA apontou e que não estão na sua lista. Gostou
+  de algum? Passe para `tags` (e, se quiser que ele valha para os próximos vídeos,
+  acrescente em `config/tags.json`).
+- **`tags_revisadas`**: uma caixinha. **Marque quando tiver conferido.** A partir daí o
+  app nunca mais troca as tags daquela nota, nem se o vídeo for transcrito de novo.
+  "Atualizar tags" na tela do app também marca a caixinha.
+
+Para ver o que falta revisar, busque no Obsidian: `[tags_revisadas:false]`.
+
 ## De onde vêm as tags
 
 1. **Palavras-chave do vídeo no YouTube.** O app busca as tags e hashtags que o
@@ -57,15 +79,24 @@ depois pode ganhar uma nota própria reunindo os vídeos dele.
 
 ## Se o mesmo vídeo for transcrito de novo
 
-A nota **não é refeita**: o app atualiza só as propriedades (tags, data) e não toca no
-resto. Tudo o que outras ferramentas ou você escreverem na nota fica onde está.
+A nota **não é refeita**: o app atualiza só as propriedades dele (data, tags ainda não
+revisadas) e não toca no resto. Tudo o que outras ferramentas ou você escreverem na nota,
+inclusive propriedades novas, fica onde está.
 
 ## Quando a IA não está disponível
 
 Se o Ollama estiver fechado, a nota vai para o cofre do mesmo jeito, com as tags do
-dicionário, e o painel avisa. Abra o Ollama pelo menu Iniciar para os próximos.
+dicionário, e o painel avisa. Quando o Ollama voltar, a tarefa de 15 em 15 minutos
+refaz as tags dessas notas (se você ainda não as revisou).
 
-## Levar ao cofre as transcrições antigas
+## Ligar, desligar e acompanhar a tarefa
+
+- Criar (ou recriar): `powershell -ExecutionPolicy Bypass -File .gendar_cofre.ps1`
+- Remover: o mesmo comando com `-Remover` no fim.
+- O que ela fez: arquivo `cofre.log`, na pasta do app. Só ganha linhas quando entra
+  vídeo no cofre.
+
+## Levar ao cofre as transcrições antigas (à mão)
 
 No terminal, na pasta do app:
 

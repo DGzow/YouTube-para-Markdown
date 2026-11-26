@@ -30,6 +30,10 @@ trecho faz ao mexer no código.
     e o mesmo dicionário os traduz em tags (a IA não vê a lista).
   - `cofre.py`: grava a nota. **Nota existente: só as propriedades mudam, nunca o
     corpo** (é onde terceiros escrevem). `YT_COFRE` troca o cofre (testes).
+  - **Tarefa agendada** (`agendar_cofre.ps1`, a cada 15 min): leva ao cofre o que vier
+    da extensão (que não fala com o app). Tags conferidas no Obsidian: `tags_revisadas`
+    marcada = o app nunca mais troca as tags. Propriedades que não são do app (`DO_APP`)
+    são preservadas.
   - Os `.md` de `transcripts/` nunca são editados (reprocessar sobrescreve).
 - `config/`: ajustes do usuário sem código (`tags.json`, `cerebro.json`).
 - Testes Python em `tests/` (CI); testes da extensão em `extensao/testes/`. A IA é
@@ -57,6 +61,8 @@ Tema do app: botão único com fade linear; o popup segue o tema do sistema.
   ou sem "na dúvida, não marque". Ela descreve assuntos em texto livre; o dicionário
   de sinônimos traduz para tags. E nada de "segundo cérebro" na instrução: virou tag
   em 22 de 54 vídeos.
+- `.ps1` para o PowerShell 5.1 precisa ser salvo em UTF-8 **com BOM**, senão os acentos
+  das mensagens saem trocados.
 - O `winget install Ollama.Ollama` travou no download a noite inteira: baixar o
   instalador do GitHub oficial e conferir a assinatura.
 - **Legenda do YouTube exige token anti-robô ("pot") desde 2025.** A URL de

@@ -130,13 +130,22 @@ def _data_br(iso: str) -> str:
         return ""
 
 
-def propriedades(meta: dict, sugestao: dict) -> str:
+# Propriedades que o app escreve. Qualquer outra que exista na nota (posta por você ou
+# por outra ferramenta no Obsidian) é mantida quando o app atualiza a nota.
+DO_APP = {"titulo", "canal", "url", "video_id", "duracao", "transcrito_em", "atualizado_em",
+          "tags_por", "tags_revisadas", "tags", "tags_sugeridas", "palavras_youtube"}
+
+
+def propriedades(meta: dict, sugestao: dict, tags: list[str] | None = None,
+                 revisadas: bool = False) -> str:
     """O bloco de propriedades (frontmatter) da nota, com as linhas "---" em volta.
 
+    `tags` substitui as da sugestão (usado para manter tags já revisadas).
     Datas em ISO aqui de propósito: é o formato que o Obsidian reconhece como data. Na
     parte que se lê, elas aparecem em DD/MM/AAAA.
     """
     canal = nome_do_canal(meta.get("channel", ""))
+    tags = sugestao.get("tags", []) if tags is None else tags
     linhas = [
         "---",
         f"titulo: {_yaml(meta.get('title', ''))}",
@@ -146,15 +155,52 @@ def propriedades(meta: dict, sugestao: dict) -> str:
         f"duracao: {_yaml(meta.get('duration', ''))}",
         f"transcrito_em: {meta.get('extracted_at', '')[:10]}",
         f"atualizado_em: {date.today().isoformat()}",
-        # "dicionario" = IA estava fora do ar; dá para refazer depois com --refazer
+        # "dicionario" = IA estava fora do ar; a tarefa agendada refaz quando ela voltar
         f"tags_por: {_yaml(sugestao.get('modelo') or 'dicionario')}",
+        # Caixinha no Obsidian. Marcada = tags conferidas por você: o app não mexe mais.
+        f"tags_revisadas: {'true' if revisadas else 'false'}",
         "tags:",
-        *[f"  - {t}" for t in sugestao.get("tags", [])],
+        *[f"  - {t}" for t in tags],
     ]
+    sugeridas = [n["tag"] for n in sugestao.get("tags_novas", [])]
+    if sugeridas:
+        linhas += ["tags_sugeridas:", *[f"  - {t}" for t in sugeridas]]
     palavras = sugestao.get("palavras_youtube") or []
     if palavras:
         linhas += ["palavras_youtube:", *[f"  - {_yaml(p)}" for p in palavras]]
     return "\n".join(linhas + ["---"]) + "\n"
+
+
+def _frontmatter(texto: str) -> tuple[str, str]:
+    """Separa a nota em (propriedades sem os "---", resto do texto)."""
+    achou = re.match(r"---\n(.*?)\n---\n", texto, flags=re.DOTALL)
+    return (achou.group(1), texto[achou.end():]) if achou else ("", texto)
+
+
+def _por_chave(frontmatter: str) -> dict[str, str]:
+    """ "chave: valor" + linhas recuadas abaixo dela (itens de lista) → {chave: bloco}.
+
+    Linha que começa sem espaço abre uma propriedade nova; linhas recuadas ("  - x")
+    pertencem à propriedade de cima. Sem biblioteca de YAML: o app só usa esse formato,
+    que é também o que o Obsidian grava.
+    """
+    blocos: dict[str, str] = {}
+    chave = None
+    for linha in frontmatter.splitlines():
+        if linha and not linha[0].isspace() and ":" in linha:
+            chave = linha.split(":", 1)[0].strip()
+            blocos[chave] = linha
+        elif chave:
+            blocos[chave] += "\n" + linha
+    return blocos
+
+
+def tags_da_nota(texto: str) -> tuple[list[str], bool]:
+    """(tags, tags_revisadas) lidas das propriedades de uma nota."""
+    blocos = _por_chave(_frontmatter(texto)[0])
+    tags = re.findall(r"^\s+-\s+\"?([^\"\n]+?)\"?\s*$", blocos.get("tags", ""), flags=re.MULTILINE)
+    revisadas = blocos.get("tags_revisadas", "").split(":", 1)[-1].strip().lower() == "true"
+    return tags, revisadas
 
 
 def corpo(transcricao: dict) -> str:
@@ -181,18 +227,20 @@ def corpo(transcricao: dict) -> str:
 
 
 def _trocar_propriedades(texto: str, novas: str) -> str:
-    """Troca o primeiro bloco "--- ... ---" do texto pelas propriedades novas."""
-    achou = re.match(r"---\n.*?\n---\n", texto, flags=re.DOTALL)
-    if not achou:
-        return novas + "\n" + texto
-    return novas + texto[achou.end():]
+    """Troca as propriedades do app pelas novas e mantém as que não são dele."""
+    antigo, resto = _frontmatter(texto)
+    alheias = [bloco for chave, bloco in _por_chave(antigo).items() if chave not in DO_APP]
+    if alheias:  # entram antes do "---" de fechamento
+        novas = novas[: -len("---\n")] + "\n".join(alheias) + "\n---\n"
+    return novas + (resto if antigo else "\n" + texto)
 
 
 def gravar_nota(transcricao: dict, sugestao: dict, conf: dict | None = None) -> tuple[Path, bool]:
     """Cria a nota do vídeo no cofre, ou só atualiza as propriedades se ela já existe.
 
     Devolve (caminho, criou). Nota existente nunca tem o corpo reescrito: é ali que
-    resumo e anotações de outras ferramentas ficam.
+    resumo e anotações de outras ferramentas ficam. E se as tags dela já foram
+    revisadas (caixinha `tags_revisadas` marcada), elas também ficam como estão.
     """
     pasta = pasta_videos(conf)
     pasta.mkdir(parents=True, exist_ok=True)
@@ -202,8 +250,10 @@ def gravar_nota(transcricao: dict, sugestao: dict, conf: dict | None = None) -> 
     existente = achar_nota(vid, pasta)
     if existente:
         texto = existente.read_text(encoding="utf-8")
-        existente.write_text(_trocar_propriedades(texto, propriedades(meta, sugestao)),
-                             encoding="utf-8")
+        tags_atuais, revisadas = tags_da_nota(texto)
+        novas = propriedades(meta, sugestao, tags=tags_atuais if revisadas else None,
+                             revisadas=revisadas)
+        existente.write_text(_trocar_propriedades(texto, novas), encoding="utf-8")
         return existente, False
 
     destino = pasta / f"{nome_da_nota(meta.get('title') or vid)}.md"
@@ -215,7 +265,11 @@ def gravar_nota(transcricao: dict, sugestao: dict, conf: dict | None = None) -> 
 
 
 def trocar_tags(nota: Path, tags: list[str]) -> None:
-    """Troca só a lista de tags nas propriedades da nota, sem mexer no resto."""
+    """Troca só a lista de tags nas propriedades da nota e marca como revisadas.
+
+    Usado pelo "Atualizar tags" da tela: quem clicou conferiu as tags, então a nota
+    passa a ter `tags_revisadas: true` e o app não as troca mais.
+    """
     texto = nota.read_text(encoding="utf-8")
     novo_bloco = "tags:\n" + "".join(f"  - {t}\n" for t in tags)
     # "tags:" seguido das linhas "  - algo", até a próxima propriedade.
@@ -225,6 +279,10 @@ def trocar_tags(nota: Path, tags: list[str]) -> None:
         raise ValueError("a nota não tem a lista de tags nas propriedades")
     texto = re.sub(r"^atualizado_em: .*$", f"atualizado_em: {date.today().isoformat()}",
                    texto, count=1, flags=re.MULTILINE)
+    texto, marcou = re.subn(r"^tags_revisadas: .*$", "tags_revisadas: true", texto, count=1,
+                            flags=re.MULTILINE)
+    if not marcou:  # nota antiga, de antes da caixinha existir
+        texto = texto.replace("\ntags:\n", "\ntags_revisadas: true\ntags:\n", 1)
     nota.write_text(texto, encoding="utf-8")
 
 
@@ -278,6 +336,8 @@ def processar(video_id: str) -> dict:
 
     try:
         nota, criou = gravar_nota(transcricao, sugestao, conf)
+        # As tags que de fato ficaram (numa nota já revisada, as suas; não a sugestão).
+        tags, revisadas = tags_da_nota(nota.read_text(encoding="utf-8"))
     except OSError as exc:
         return {"ok": False, "error": f"Não consegui gravar no cofre ({conf['pasta_cofre']}): {exc}"}
 
@@ -287,8 +347,9 @@ def processar(video_id: str) -> dict:
         "nota": str(nota),
         "nota_nome": nota.name,
         "criou": criou,
-        "tags": sugestao["tags"],
-        "tags_novas": sugestao["tags_novas"],
+        "tags": tags,
+        "tags_revisadas": revisadas,
+        "tags_novas": [] if revisadas else sugestao["tags_novas"],
         "todas_tags": list(todas),
         "tags_por": sugestao["modelo"] or "dicionario",
         "aviso": aviso,
@@ -324,6 +385,40 @@ def status() -> dict:
 # --------------------------------------------------------------------------- #
 
 
+# A tarefa agendada pula transcrições mais novas que isto: o app ainda pode estar
+# gravando a nota delas, e os dois ao mesmo tempo criariam a nota em dobro.
+RECENTE_SEGUNDOS = 180
+
+
+def montar_fila(arquivos: list[Path], pasta: Path, refazer: bool = False,
+                ia_disponivel: bool = False, agora: float | None = None) -> list[Path]:
+    """Quais transcrições precisam ir (ou voltar) para o cofre.
+
+    - sem nota no cofre → entra (se não for recente demais);
+    - nota feita só pelo dicionário (IA estava fora) e não revisada → entra quando a IA
+      estiver disponível, para ganhar as tags dela;
+    - `refazer` → todas.
+    """
+    agora = agora if agora is not None else datetime.now().timestamp()
+    fila = []
+    for arq in arquivos:
+        if refazer:
+            fila.append(arq)
+            continue
+        if agora - arq.stat().st_mtime < RECENTE_SEGUNDOS:
+            continue
+        nota = achar_nota(arq.stem[-11:], pasta)
+        if nota is None:
+            fila.append(arq)
+        elif ia_disponivel:
+            texto = nota.read_text(encoding="utf-8")
+            # com ou sem aspas: o Obsidian pode regravar a propriedade sem elas
+            so_dicionario = re.search(r'^tags_por: "?dicionario"?\s*$', texto, flags=re.MULTILINE)
+            if so_dicionario and not tags_da_nota(texto)[1]:
+                fila.append(arq)
+    return fila
+
+
 def main() -> int:
     import argparse
 
@@ -332,28 +427,45 @@ def main() -> int:
                         help="grava de verdade (sem isto, só lista o que faria)")
     parser.add_argument("--refazer", action="store_true",
                         help="sugere as tags de novo também para notas que já estão no cofre "
-                             "(o corpo da nota não é tocado)")
+                             "(só as propriedades; tags revisadas ficam como estão)")
+    parser.add_argument("--log", type=Path,
+                        help="escreve o andamento neste arquivo (a tarefa agendada não tem tela)")
     args = parser.parse_args()
+
+    def dizer(texto: str) -> None:
+        # Com --log, o arquivo só é aberto aqui, na hora de escrever: rodada sem nada a
+        # fazer não chega a criá-lo (a tarefa agendada roda de 15 em 15 minutos).
+        if args.log:
+            with args.log.open("a", encoding="utf-8") as arquivo:
+                print(texto, file=arquivo)
+        else:
+            print(texto, flush=True)
 
     pasta = pasta_videos()
     arquivos = sorted(p for p in TRANSCRIPTS_DIR.rglob("*.md") if p.name != "README.md")
-    fila = [p for p in arquivos if args.refazer or not achar_nota(p.stem[-11:], pasta)]
-    print(f"Cofre: {pasta}")
-    print(f"{len(arquivos)} transcrições, {len(fila)} para gravar"
+    ia_ok, _ = cerebro.ollama_disponivel(configuracao()["modelo"])
+    fila = montar_fila(arquivos, pasta, args.refazer, ia_ok)
+
+    # Com --log (tarefa agendada), rodada sem nada a fazer não escreve nada: o arquivo
+    # só cresce quando entra vídeo no cofre.
+    if args.log and not fila:
+        return 0
+    dizer(f"{datetime.now():%d/%m/%Y %H:%M} · cofre: {pasta}")
+    dizer(f"{len(arquivos)} transcrições, {len(fila)} para gravar"
           + ("" if args.apply else " (simulação: rode com --apply para gravar)"))
 
     for i, arq in enumerate(fila, start=1):
-        print(f"[{i}/{len(fila)}] {arq.name}", flush=True)
+        dizer(f"[{i}/{len(fila)}] {arq.name}")
         if not args.apply:
             continue
         r = processar(arq.stem[-11:])
         if r["ok"]:
-            print(f"    -> {r['nota_nome']}  tags: {', '.join(r['tags'])}"
+            dizer(f"    -> {r['nota_nome']}  tags: {', '.join(r['tags'])}"
                   + (f"  | novas sugeridas: {', '.join(n['tag'] for n in r['tags_novas'])}"
                      if r["tags_novas"] else "")
-                  + (f"\n    ! {r['aviso']}" if r["aviso"] else ""), flush=True)
+                  + (f"\n    ! {r['aviso']}" if r["aviso"] else ""))
         else:
-            print(f"    ! {r['error']}", flush=True)
+            dizer(f"    ! {r['error']}")
     return 0
 
 

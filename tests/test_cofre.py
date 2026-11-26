@@ -80,6 +80,49 @@ class NotaTests(unittest.TestCase):
         self.assertIn("tags:\n  - leitura\npalavras_youtube:", depois)
         self.assertEqual(antes.split("## Transcrição")[1], depois.split("## Transcrição")[1])
 
+    def test_tags_revisadas_nao_sao_trocadas(self):
+        nota, _ = cofre.gravar_nota(self.transcricao, SUGESTAO, self.conf)
+        self.assertIn("tags_revisadas: false\n", nota.read_text(encoding="utf-8"))
+        cofre.trocar_tags(nota, ["leitura"])                   # "Atualizar tags" na tela
+        self.assertIn("tags_revisadas: true\n", nota.read_text(encoding="utf-8"))
+        outra = {**SUGESTAO, "tags": ["dinheiro"]}
+        cofre.gravar_nota(self.transcricao, outra, self.conf)  # transcreveu de novo
+        self.assertEqual(cofre.tags_da_nota(nota.read_text(encoding="utf-8")),
+                         (["leitura"], True))
+
+    def test_propriedades_de_terceiros_sao_mantidas(self):
+        nota, _ = cofre.gravar_nota(self.transcricao, SUGESTAO, self.conf)
+        texto = nota.read_text(encoding="utf-8").replace(
+            "\n---\n", "\nresumo_por: ferramenta-x\nlido: true\n---\n", 1)
+        nota.write_text(texto, encoding="utf-8")
+        cofre.gravar_nota(self.transcricao, {**SUGESTAO, "tags": ["dinheiro"]}, self.conf)
+        depois = nota.read_text(encoding="utf-8")
+        self.assertIn("resumo_por: ferramenta-x\nlido: true\n---\n", depois)
+        self.assertIn("tags:\n  - dinheiro\n", depois)
+        self.assertEqual(depois.count("\n---\n"), 1)
+
+    def test_tags_sugeridas_ficam_na_nota(self):
+        sug = {**SUGESTAO, "tags_novas": [{"tag": "causas-sociais", "motivo": "x"}]}
+        nota, _ = cofre.gravar_nota(self.transcricao, sug, self.conf)
+        self.assertIn("tags_sugeridas:\n  - causas-sociais\n", nota.read_text(encoding="utf-8"))
+
+    def test_fila_da_tarefa_agendada(self):
+        pasta = cofre.pasta_videos(self.conf)
+        arquivo = next(self.transcripts.glob("*.md"))
+        agora = arquivo.stat().st_mtime
+        # recém-transcrito: fica para a próxima rodada (o app pode estar gravando)
+        self.assertEqual(cofre.montar_fila([arquivo], pasta, agora=agora + 10), [])
+        self.assertEqual(cofre.montar_fila([arquivo], pasta, agora=agora + 600), [arquivo])
+        # nota feita só pelo dicionário: volta quando a IA estiver disponível
+        cofre.gravar_nota(self.transcricao, {**SUGESTAO, "modelo": ""}, self.conf)
+        self.assertEqual(cofre.montar_fila([arquivo], pasta, agora=agora + 600), [])
+        self.assertEqual(cofre.montar_fila([arquivo], pasta, ia_disponivel=True,
+                                           agora=agora + 600), [arquivo])
+        # ... a não ser que as tags já tenham sido revisadas
+        cofre.trocar_tags(cofre.achar_nota("abcdefghijk", pasta), ["leitura"])
+        self.assertEqual(cofre.montar_fila([arquivo], pasta, ia_disponivel=True,
+                                           agora=agora + 600), [])
+
     def test_tag_nova_aprovada_entra_na_lista(self):
         lista = Path(self.tmp.name) / "tags.json"
         lista.write_text(json.dumps({"tags": {"amizade": "amigos"}}), encoding="utf-8")

@@ -337,8 +337,9 @@ function cerebroMontar(caixa, videoId, r) {
 
   // textContent: nome de arquivo e aviso nunca viram HTML
   caixa.querySelector('.cerebro-estado b').textContent = r.nota_nome;
-  caixa.querySelector('.cerebro-por').textContent =
-    r.tags_por === 'dicionario' ? ' · tags pelo dicionário' : ' · tags por ' + r.tags_por;
+  caixa.querySelector('.cerebro-por').textContent = r.tags_revisadas
+    ? ' · tags revisadas (o app não as troca mais)'
+    : (r.tags_por === 'dicionario' ? ' · tags pelo dicionário' : ' · tags por ' + r.tags_por);
   if (r.aviso) caixa.querySelector('.cerebro-aviso').textContent = r.aviso;
 
   const grade = caixa.querySelector('.tags-grade');
