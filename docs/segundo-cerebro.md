@@ -35,8 +35,11 @@ clicar em nada. As caixinhas servem só para corrigir.
    sinônimos. Ex.: "livros" vira `leitura`; "claude code" vira `claude-code`. Essa
    parte não usa IA e acerta sempre que a palavra está lá.
 2. **A IA local (Ollama)** lê o título, essas palavras e trechos da transcrição, e
-   completa o que faltou. Ela roda no seu computador: nada é enviado para fora, e não
-   há custo por vídeo. Leva de 5 a 30 segundos por vídeo.
+   diz com as próprias palavras quais são os assuntos centrais do vídeo ("design de
+   sites", "finanças pessoais"). O mesmo dicionário traduz esses assuntos para tags da
+   sua lista, e ela acrescenta no máximo 2. Assunto que não corresponde a nenhuma tag
+   aparece como **tag nova sugerida**. Ela roda no seu computador: nada é enviado para
+   fora, e não há custo por vídeo. Leva de 5 a 30 segundos por vídeo.
 
 As tags do YouTube não viram tag do cofre direto: são feitas para a busca do site,
 com nome do canal, ano e dez variações da mesma palavra. Elas ficam guardadas na nota
@@ -78,15 +81,18 @@ propriedades mudam).
 
 Todos na pasta `config/`, sem mexer em código:
 
-- **`tags.json`**: a lista de tags (com a explicação de quando usar cada uma) e os
-  sinônimos que as disparam. Tag aparecendo em vídeo errado? Deixe a explicação mais
-  específica, ou tire o sinônimo que está pegando demais.
+- **`tags.json`**: a lista de tags e os **sinônimos** que as disparam. São os
+  sinônimos que decidem: tag faltando num vídeo? Acrescente a palavra que aparece no
+  título ou no assunto dele. Tag aparecendo em vídeo errado? Tire o sinônimo que está
+  pegando demais.
 - **`cerebro.json`**: onde fica o cofre e qual modelo do Ollama usar.
 
 ## Limites
 
-- A IA é pequena, para caber na placa de vídeo: às vezes acrescenta uma tag que não
-  tem a ver. Por isso as caixinhas.
+- A IA é pequena, para caber na placa de vídeo. Por isso ela não escolhe tags direto
+  da lista (marcava as primeiras da lista em quase todo vídeo): só descreve o assunto,
+  e o dicionário decide. Quanto mais sinônimos na lista, melhor a sugestão. As
+  caixinhas ficam para corrigir o que escapar.
 - Sem internet, a busca das palavras-chave do YouTube falha em silêncio, e a
   sugestão segue só com o texto.
 - Enquanto sugere, o modelo ocupa ~3 GB da placa de vídeo e ~1,2 GB de RAM, e é

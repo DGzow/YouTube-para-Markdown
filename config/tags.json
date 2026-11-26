@@ -1,5 +1,5 @@
 {
-  "_como_editar": "Em 'tags', cada chave é uma tag (minúsculas, sem acento, palavras separadas por hífen) e o texto explica à IA quando usá-la. Em 'sinonimos', as palavras que, achadas no título, nas tags ou nas hashtags do vídeo no YouTube, já garantem a tag sem depender da IA (escreva sem acento; vale a palavra inteira). Pode acrescentar, renomear ou apagar à vontade; vale a partir da próxima análise.",
+  "_como_editar": "Em 'sinonimos', as palavras que garantem cada tag: são procuradas no título, nas tags e hashtags do vídeo no YouTube e nos assuntos que a IA descreve (escreva sem acento; vale a palavra inteira; o nome da tag também conta). São elas que decidem. Em 'tags', cada chave é uma tag (minúsculas, sem acento, com hífen) e o texto é só uma descrição para você; a IA não vê esta lista. Pode acrescentar, renomear ou apagar à vontade; vale a partir da próxima sugestão.",
   "tags": {
     "vida-adulta": "responsabilidades, maturidade, armadilhas e lições da vida adulta",
     "masculinidade": "o que se espera do homem, inseguranças e comportamento masculino",
@@ -30,32 +30,215 @@
     "comunicacao": "falar bem, persuasão, oratória"
   },
   "sinonimos": {
-    "vida-adulta": ["vida adulta", "adulto", "adultos", "maturidade"],
-    "masculinidade": ["homem", "homens", "masculino", "masculina", "masculinas", "masculinidade"],
-    "relacionamentos": ["relacionamento", "relacionamentos", "namoro", "namorada", "casamento"],
-    "seducao": ["seducao", "flertar", "flerte", "paquera", "beijar", "beijo", "chegar em garotas", "chegue em garotas", "conquistar"],
-    "sexualidade": ["sexo", "prazer", "sexualidade", "masturbar"],
-    "amizade": ["amizade", "amizades", "amigo", "amigos"],
-    "habilidades-sociais": ["conhecer pessoas", "desenrolado", "desenroladas", "carisma", "habilidades sociais"],
-    "psicologia": ["psicologia", "manipular", "manipulacao"],
-    "autoconhecimento": ["autoconhecimento", "insegurancas", "inseguranca", "autoestima", "ousado"],
-    "habitos": ["habito", "habitos", "rotina", "disciplina", "mudar de vida"],
-    "dinheiro": ["dinheiro", "financas", "investir", "investimentos", "riqueza"],
-    "carreira": ["carreira", "emprego", "se destacar"],
-    "leitura": ["livro", "livros", "leitura", "ler", "audiobook"],
-    "literatura-classica": ["classicos", "classicos da literatura", "literatura"],
-    "filosofia": ["filosofia", "clovis de barros"],
-    "espiritualidade": ["espiritualidade", "lei da atracao", "florence scovel shinn"],
-    "idiomas": ["ingles", "idioma", "idiomas", "aprender ingles", "linguas"],
-    "ia": ["ia", "inteligencia artificial", "llm", "chatgpt", "gemini", "ia local"],
-    "claude-code": ["claude code", "claudecode", "claude"],
-    "agentes-ia": ["agente de ia", "agentes de ia", "orquestrar agentes", "subagents", "agentes"],
-    "segundo-cerebro": ["obsidian", "segundo cerebro", "notas com ia"],
-    "produtividade": ["produtividade"],
-    "design-frontend": ["design", "frontend", "front end", "ui"],
-    "programacao": ["programar", "programacao", "codigo", "vibe coding", "devbr"],
-    "tecnologia": ["windows", "placa de video", "computador"],
-    "storytelling": ["storytelling", "pptplay", "apresentacao", "apresentacoes"],
-    "comunicacao": ["comunicacao", "oratoria", "persuasao"]
+    "vida-adulta": [
+      "vida adulta",
+      "adulto",
+      "adultos",
+      "maturidade"
+    ],
+    "masculinidade": [
+      "homem",
+      "homens",
+      "masculino",
+      "masculina",
+      "masculinas",
+      "masculinidade"
+    ],
+    "relacionamentos": [
+      "relacionamento",
+      "relacionamentos",
+      "namoro",
+      "namorada",
+      "casamento",
+      "relacionamentos interpessoais",
+      "vida amorosa"
+    ],
+    "seducao": [
+      "seducao",
+      "flertar",
+      "flerte",
+      "paquera",
+      "beijar",
+      "beijo",
+      "chegar em garotas",
+      "chegue em garotas",
+      "conquistar"
+    ],
+    "sexualidade": [
+      "sexo",
+      "prazer",
+      "sexualidade",
+      "masturbar"
+    ],
+    "amizade": [
+      "amizade",
+      "amizades",
+      "amigo",
+      "amigos"
+    ],
+    "habilidades-sociais": [
+      "conhecer pessoas",
+      "desenrolado",
+      "desenroladas",
+      "carisma",
+      "habilidades sociais",
+      "timidez",
+      "conexao social",
+      "conexoes sociais",
+      "vida social",
+      "conhecer gente"
+    ],
+    "psicologia": [
+      "psicologia",
+      "manipular",
+      "manipulacao",
+      "saude mental",
+      "vies cognitivo",
+      "vieses",
+      "emocoes",
+      "comportamento humano"
+    ],
+    "autoconhecimento": [
+      "autoconhecimento",
+      "insegurancas",
+      "inseguranca",
+      "autoestima",
+      "ousado",
+      "autoconfianca",
+      "desenvolvimento pessoal",
+      "superacao pessoal",
+      "confianca",
+      "proposito",
+      "identidade"
+    ],
+    "habitos": [
+      "habito",
+      "habitos",
+      "rotina",
+      "disciplina",
+      "mudar de vida",
+      "vicios",
+      "vicio",
+      "habitos masculinos",
+      "mudar rapido de vida",
+      "mudanca de vida",
+      "mudar a vida"
+    ],
+    "dinheiro": [
+      "dinheiro",
+      "financas",
+      "investir",
+      "investimentos",
+      "riqueza",
+      "financas pessoais",
+      "renda",
+      "ganhar dinheiro"
+    ],
+    "carreira": [
+      "carreira",
+      "emprego",
+      "se destacar"
+    ],
+    "leitura": [
+      "livro",
+      "livros",
+      "leitura",
+      "ler",
+      "audiobook",
+      "recomendacoes de livros",
+      "habito de leitura"
+    ],
+    "literatura-classica": [
+      "classicos",
+      "classicos da literatura",
+      "literatura"
+    ],
+    "filosofia": [
+      "filosofia",
+      "clovis de barros",
+      "reflexao",
+      "reflexoes",
+      "reflexao sobre a vida",
+      "sentido da vida"
+    ],
+    "espiritualidade": [
+      "espiritualidade",
+      "lei da atracao",
+      "florence scovel shinn"
+    ],
+    "idiomas": [
+      "ingles",
+      "idioma",
+      "idiomas",
+      "aprender ingles",
+      "linguas"
+    ],
+    "ia": [
+      "ia",
+      "inteligencia artificial",
+      "llm",
+      "chatgpt",
+      "gemini",
+      "ia local",
+      "modelos de linguagem",
+      "llms",
+      "llms locais"
+    ],
+    "claude-code": [
+      "claude code",
+      "claudecode",
+      "claude"
+    ],
+    "agentes-ia": [
+      "agente de ia",
+      "agentes de ia",
+      "orquestrar agentes",
+      "subagents",
+      "agentes",
+      "automacao com ia"
+    ],
+    "segundo-cerebro": [
+      "obsidian",
+      "segundo cerebro",
+      "notas com ia",
+      "base de conhecimento",
+      "gestao do conhecimento"
+    ],
+    "produtividade": [
+      "produtividade"
+    ],
+    "design-frontend": [
+      "design",
+      "frontend",
+      "front end",
+      "ui",
+      "design de sites",
+      "design de interface",
+      "interfaces"
+    ],
+    "programacao": [
+      "programar",
+      "programacao",
+      "codigo",
+      "vibe coding",
+      "devbr"
+    ],
+    "tecnologia": [
+      "windows",
+      "placa de video",
+      "computador"
+    ],
+    "storytelling": [
+      "storytelling",
+      "pptplay",
+      "apresentacao",
+      "apresentacoes"
+    ],
+    "comunicacao": [
+      "comunicacao",
+      "oratoria",
+      "persuasao",
+      "falar em publico"
+    ]
   }
 }

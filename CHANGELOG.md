@@ -5,7 +5,32 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não publicado]
 
-### Adicionado — toda transcrição vai também para o cofre do Obsidian, com tags (27/11/2026)
+### Corrigido — a IA deixou de ver a lista de tags; agora descreve assuntos (26/11/2026)
+
+- **Problema, visto na primeira carga dos 54 vídeos no cofre:** `vida-adulta` em 47,
+  `segundo-cerebro` em 22, `relacionamentos` em 22 (inclusive em vídeos de programação
+  e em aulas de storytelling) e `amizade` em só 2. As tags do dicionário estavam certas;
+  o ruído era tudo o que a IA somava.
+- **Causas:** (1) a instrução dizia "para um segundo cérebro", e o modelo tomou isso como
+  assunto; (2) diante da lista de 27 tags, o `gemma3:4b` "escolhe" pelas primeiras
+  (vida-adulta, masculinidade, relacionamentos). Tirar a frase e pedir "1 a 3, na dúvida
+  não marque" não resolveu: testado em 12 vídeos, ele seguiu somando as do topo.
+- **Solução:** a IA **não vê mais a lista**. Ela responde de 2 a 4 assuntos centrais com
+  as próprias palavras ("design de sites", "finanças pessoais"), e o código traduz cada
+  assunto para tag pelo mesmo dicionário de sinônimos (mais o nome de cada tag). Assunto
+  sem tag correspondente vira sugestão de tag nova. A IA soma no máximo 2 tags às do
+  dicionário. No mesmo teste de 12 vídeos, as somas viraram `literatura-classica` no de
+  livros, `comunicacao` no de flerte, `habitos` no de vícios, e nada em vídeo de tecnologia.
+- **Dicionário:** +25 sinônimos tirados dos assuntos que a IA apontou e não bateram
+  (autoconfiança, timidez, saúde mental, design de sites...).
+- **Cofre:** as 54 notas tiveram as tags refeitas com `cofre.py --apply --refazer` (só as
+  propriedades; o corpo das notas não foi tocado). Resultado: vida-adulta caiu de 47 para
+  4 vídeos, segundo-cerebro de 22 para 6, relacionamentos de 22 para 6; 0 erros.
+- Um vídeo ficou sem tag ("Como mudar RÁPIDO de vida": o sinônimo era "mudar de vida").
+  Sinônimos novos em `habitos` e `filosofia` (reflexão, sentido da vida) e o vídeo foi
+  refeito sozinho.
+
+### Adicionado — toda transcrição vai também para o cofre do Obsidian, com tags (26/11/2026)
 
 - **Pedido:** salvar cada transcrição no segundo cérebro **e** onde já era salva; tags
   sugeridas pelo conteúdo, com a lista inteira de tags para escolher na hora.
@@ -37,9 +62,9 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 - **Testes:** `tests/test_cofre.py` (8, pasta temporária) e o teste de tela
   [`tests/navegador/e2e_cerebro.py`](tests/navegador/) (Edge + Playwright para Python,
   fora do CI): transcrição simulada, tags pelo caminho real, confere nota, corpo
-  preservado e `config/tags.json` intacto. Passou em 27/11/2026.
+  preservado e `config/tags.json` intacto. Passou em 26/11/2026.
 
-### Alterado — a IA local só sugere tags; resumo e ideias saem do app (27/11/2026)
+### Alterado — a IA local só sugere tags; resumo e ideias saem do app (26/11/2026)
 
 - **Pedido:** resumo, ideias e afins serão feitos por terceiros; o Ollama fica só com as
   tags.
@@ -51,7 +76,7 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 - A tag nova sugerida pela IA agora precisa ser assunto **central** que a lista não
   cobre: no teste anterior ela inventava ("animais-de-espeto").
 
-### Adicionado — motor do segundo cérebro: resumo, ideias e tags com IA local (27/11/2026)
+### Adicionado — motor do segundo cérebro: resumo, ideias e tags com IA local (26/11/2026)
 
 - **Pedido:** preparar as transcrições para um segundo cérebro no Obsidian (resumir,
   organizar, base de conhecimento) e, ao transcrever, sugerir tags de assunto pelo

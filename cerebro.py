@@ -9,7 +9,9 @@ As tags vêm de duas fontes, nesta ordem de confiança:
   1. dicionário de sinônimos (config/tags.json) aplicado ao título e às
      palavras-chave que o criador cadastrou no YouTube. Busca de palavra, sem IA;
   2. a IA local (Ollama), que lê o título, essas palavras e uma amostra do texto e
-     completa o que faltou. Também sugere até 2 tags que faltam na lista.
+     descreve os assuntos com as próprias palavras; o mesmo dicionário traduz esses
+     assuntos para tags da lista. Assunto sem tag correspondente vira sugestão de tag
+     nova.
 
 Teste rápido no terminal (imprime o resultado, não grava nada):
     python cerebro.py transcripts/avulsos/algum-video-ID.md
@@ -34,7 +36,7 @@ import yt_transcript_md as core
 OLLAMA_URL = "http://127.0.0.1:11434"
 
 # Modelo para a RTX 3050 de 6 GB deste PC. O gemma3 de 4 bilhões de parâmetros ocupa
-# 2,9 GB e roda 100% na placa. O qwen2.5:7b (testado em 27/11/2026) precisava de 5,4 GB,
+# 2,9 GB e roda 100% na placa. O qwen2.5:7b (testado em 26/11/2026) precisava de 5,4 GB,
 # transbordava 21% para o processador e apertava a RAM. O modelo em uso de fato vem de
 # config/cerebro.json; este é o padrão se o arquivo faltar.
 MODELO_PADRAO = "gemma3:4b"
@@ -53,6 +55,9 @@ MANTER_CARREGADO = "30s"
 
 # Teto de tags por vídeo. Mais que isso, a tag deixa de dizer "do que trata".
 MAX_TAGS = 6
+
+# Quantas tags os assuntos da IA podem somar às do dicionário.
+MAX_DA_IA = 2
 
 CONFIG_TAGS = Path(__file__).parent / "config" / "tags.json"
 
@@ -249,51 +254,43 @@ def _chamar(modelo: str, sistema: str, usuario: str, formato: dict) -> dict:
     return json.loads(resposta["message"]["content"])
 
 
-# As tags vêm como texto livre, e _arrumar descarta o que não está na lista. Travar
-# com "enum" foi testado em 27/11/2026 e piorou: o modelo pequeno, forçado a
-# escolher, pegava as primeiras tags da lista em ordem.
+# Formato da resposta: só uma lista de assuntos em texto livre.
+#
+# A IA NÃO vê a lista de tags. Testado em 26/11/2026 nos 54 vídeos: mostrando a lista,
+# o gemma3:4b somava as primeiras dela (vida-adulta, masculinidade, relacionamentos)
+# até em vídeo de programação, com ou sem trava "enum" e com instrução de "na dúvida,
+# não marque". Descrever o assunto com as próprias palavras ele faz bem; traduzir
+# esses assuntos para a lista é trabalho do dicionário de sinônimos, no código.
 FORMATO = {
     "type": "object",
-    "properties": {
-        "tags": {"type": "array", "items": {"type": "string"}},
-        "tags_novas": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"tag": {"type": "string"}, "motivo": {"type": "string"}},
-                "required": ["tag", "motivo"],
-            },
-        },
-    },
-    "required": ["tags", "tags_novas"],
+    "properties": {"assuntos": {"type": "array", "items": {"type": "string"}}},
+    "required": ["assuntos"],
 }
 
-
-def _instrucoes(tags: dict[str, str]) -> str:
-    lista = "\n".join(f"- {tag}: {desc}" for tag, desc in tags.items())
-    return (
-        "Você classifica vídeos do YouTube por assunto para um segundo cérebro pessoal. "
-        "Responda em JSON.\n\n"
-        "- tags: de 2 a 5 tags COPIADAS EXATAMENTE da lista abaixo, as que descrevem o "
-        "ASSUNTO principal do vídeo. Ignore assuntos que aparecem só de passagem. As "
-        "palavras-chave do YouTube, quando vierem, são a melhor pista do assunto.\n"
-        "- tags_novas: no máximo 2 assuntos CENTRAIS do vídeo que nenhuma tag da lista "
-        "cobre (minúsculas, sem acento, com hífen), com o motivo em uma frase. Lista "
-        "vazia se a lista já cobre o assunto, o que é o normal.\n\n"
-        f"Tags disponíveis:\n{lista}"
-    )
+INSTRUCOES = (
+    "Você descreve do que um vídeo do YouTube trata. Responda em JSON.\n"
+    "- assuntos: de 2 a 4 assuntos CENTRAIS do vídeo, cada um com 1 a 3 palavras, em "
+    "português, minúsculas (ex.: 'finanças pessoais', 'aprender inglês', 'design de "
+    "sites'). Só o tema principal; nada que apareça de passagem. As palavras-chave do "
+    "YouTube, quando vierem, são a melhor pista."
+)
 
 
-def _mensagem(meta: dict, pistas: dict, ja_achadas: list[str], texto: str) -> str:
+def _mensagem(meta: dict, pistas: dict, texto: str) -> str:
     """Título, canal, pistas do YouTube e a amostra do texto, nessa ordem."""
     linhas = [f"Título: {meta.get('title', '')}", f"Canal: {meta.get('channel', '')}"]
     palavras = pistas.get("tags", []) + [f"#{h}" for h in pistas.get("hashtags", [])]
     if palavras:
         linhas.append("Palavras-chave do YouTube: " + ", ".join(palavras[:40]))
-    if ja_achadas:
-        linhas.append("Tags já confirmadas pelas palavras-chave (mantenha e complete): "
-                      + ", ".join(ja_achadas))
     return "\n".join(linhas) + "\n\nTrechos da transcrição:\n" + texto
+
+
+def _com_nomes(sinonimos: dict[str, list[str]], tags: dict[str, str]) -> dict[str, list[str]]:
+    """Sinônimos + o próprio nome de cada tag ("vida-adulta" também acha "vida adulta")."""
+    completo = {t: list(sinonimos.get(t, [])) for t in tags}
+    for tag in tags:
+        completo[tag].append(tag.replace("-", " "))
+    return completo
 
 
 def sugerir_tags(
@@ -306,57 +303,49 @@ def sugerir_tags(
 ) -> dict:
     """Sugere as tags de uma transcrição (o dicionário de `ler_transcricao`).
 
+    1. dicionário sobre o título e as palavras-chave do YouTube;
+    2. a IA descreve os assuntos centrais com as próprias palavras, e o mesmo
+       dicionário traduz esses assuntos para tags da lista (no máximo MAX_DA_IA novas);
+    3. assunto que não vira tag nenhuma vira sugestão de tag nova (no máximo 2).
+
     `pistas` pode vir pronto (testes); se não vier, é buscado no YouTube.
-    `usar_ia` False: só o dicionário (para quando o Ollama não está disponível).
+    `usar_ia` False: só o passo 1 (para quando o Ollama não está disponível).
     """
     tags = tags if tags is not None else carregar_tags()
-    sinonimos = sinonimos if sinonimos is not None else carregar_sinonimos()
+    dicionario = _com_nomes(sinonimos if sinonimos is not None else carregar_sinonimos(), tags)
     meta = transcricao["meta"]
     if pistas is None:
         pistas = pistas_do_youtube(meta.get("video_id", ""))
 
     textos = [meta.get("title", "")] + pistas.get("tags", []) + pistas.get("hashtags", [])
-    ja_achadas = [t for t in tags_por_sinonimo(textos, sinonimos) if t in tags]
+    ja_achadas = tags_por_sinonimo(textos, dicionario)
 
     inicio = time.monotonic()
-    bruto = {"tags": [], "tags_novas": []}
+    assuntos: list[str] = []
     if usar_ia:
-        bruto = _chamar(modelo, _instrucoes(tags),
-                        _mensagem(meta, pistas, ja_achadas, amostra(transcricao["paragrafos"])),
-                        FORMATO)
-    da_ia, novas = _arrumar(bruto, tags)
+        resposta = _chamar(modelo, INSTRUCOES,
+                           _mensagem(meta, pistas, amostra(transcricao["paragrafos"])), FORMATO)
+        assuntos = [a.strip() for a in resposta.get("assuntos", []) if str(a).strip()][:4]
+
+    da_ia, novas = [], []
+    for assunto in assuntos:
+        achadas = tags_por_sinonimo([assunto], dicionario)
+        da_ia += [t for t in achadas if t not in ja_achadas and t not in da_ia]
+        tag_nova = core.slugify(assunto, max_len=40)
+        if not achadas and tag_nova and tag_nova not in {n["tag"] for n in novas}:
+            novas.append({"tag": tag_nova, "motivo": f"assunto apontado pela IA: {assunto}"})
 
     return {
-        # As do dicionário vêm primeiro e sempre ficam; a IA só acrescenta.
-        "tags": list(dict.fromkeys(ja_achadas + da_ia))[:MAX_TAGS],
-        "tags_novas": novas,
+        # As do dicionário vêm primeiro e sempre ficam; a IA soma no máximo MAX_DA_IA.
+        "tags": (ja_achadas + da_ia[:MAX_DA_IA])[:MAX_TAGS],
+        "tags_novas": novas[:2],
         "tags_dicionario": ja_achadas,
+        "assuntos": assuntos,
         "palavras_youtube": pistas.get("tags", []),
         "hashtags_youtube": pistas.get("hashtags", []),
         "modelo": modelo if usar_ia else "",
         "segundos_gastos": round(time.monotonic() - inicio, 1),
     }
-
-
-def _arrumar(bruto: dict, tags: dict) -> tuple[list[str], list[dict]]:
-    """Não confia cegamente no modelo: só tags da lista, sem repetição.
-
-    Uma "tag nova" que já existe na lista passa para as tags normais.
-    """
-    # slugify: "Claude Code" ou "claude code" viram "claude-code" antes de comparar.
-    normalizadas = (core.slugify(t, max_len=40) for t in bruto.get("tags", []))
-    escolhidas = list(dict.fromkeys(t for t in normalizadas if t in tags))
-    novas = []
-    for item in bruto.get("tags_novas", [])[:2]:
-        tag = core.slugify(item.get("tag", ""), max_len=40)
-        if not tag:
-            continue
-        if tag in tags:
-            if tag not in escolhidas:
-                escolhidas.append(tag)
-        elif tag not in {n["tag"] for n in novas}:
-            novas.append({"tag": tag, "motivo": item.get("motivo", "").strip()})
-    return escolhidas, novas
 
 
 # --------------------------------------------------------------------------- #

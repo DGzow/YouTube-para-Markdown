@@ -26,7 +26,8 @@ trecho faz ao mexer no código.
   (`H:\Meu Drive\Segundo Cérebro\Vídeos`, Google Drive realdaniel2209), com tags.
   - `cerebro.py`: **só sugere tags** (resumo e ideias são de outras ferramentas, por
     decisão do usuário). Dicionário de sinônimos sobre título + palavras-chave do YouTube
-    (yt-dlp) primeiro; **Ollama local** (`gemma3:4b`) completa a partir de uma amostra.
+    (yt-dlp) primeiro; **Ollama local** (`gemma3:4b`) descreve assuntos de uma amostra,
+    e o mesmo dicionário os traduz em tags (a IA não vê a lista).
   - `cofre.py`: grava a nota. **Nota existente: só as propriedades mudam, nunca o
     corpo** (é onde terceiros escrevem). `YT_COFRE` troca o cofre (testes).
   - Os `.md` de `transcripts/` nunca são editados (reprocessar sobrescreve).
@@ -51,8 +52,11 @@ Tema do app: botão único com fade linear; o popup segue o tema do sistema.
   do Ollama tem de caber 100% na placa (`ollama ps` → `100% GPU`). `qwen2.5:7b` não
   coube (21% no processador). Manter `use_mmap: false` (sem ele o `llama-server` segura
   +1,8 GB de RAM) e `keep_alive` curto.
-- **Não travar as tags com `enum` no `format` do Ollama:** o modelo pequeno passa a
-  escolher as primeiras da lista em ordem. Resposta livre + filtro no código.
+- **Nunca mostrar a lista de tags à IA local.** O `gemma3:4b` "escolhe" as primeiras
+  da lista (vida-adulta, masculinidade...) em quase todo vídeo, com ou sem `enum`, com
+  ou sem "na dúvida, não marque". Ela descreve assuntos em texto livre; o dicionário
+  de sinônimos traduz para tags. E nada de "segundo cérebro" na instrução: virou tag
+  em 22 de 54 vídeos.
 - O `winget install Ollama.Ollama` travou no download a noite inteira: baixar o
   instalador do GitHub oficial e conferir a assinatura.
 - **Legenda do YouTube exige token anti-robô ("pot") desde 2025.** A URL de
