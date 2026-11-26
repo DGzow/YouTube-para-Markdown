@@ -206,8 +206,9 @@ confiável.
 | `youtube_conta.py` | Login com Google e listagem das playlists da conta. |
 | `transcricao_audio.py` | Fallback opcional com Whisper. |
 | `diagnostico.py` | Diagnóstico de dependências e vídeos problemáticos. |
-| `cerebro.py` | Segundo cérebro: resumo, ideias e tags de cada transcrição com IA local (Ollama). |
-| `config/` | Ajustes editáveis sem mexer no código, como a lista de tags (`tags.json`). |
+| `cerebro.py` | Segundo cérebro: sugere as tags de cada transcrição (dicionário + IA local Ollama). |
+| `cofre.py` | Grava cada transcrição como nota no cofre do Obsidian, com as tags; também leva as antigas (`python cofre.py --apply`). |
+| `config/` | Ajustes editáveis sem mexer no código: lista de tags (`tags.json`), cofre e modelo (`cerebro.json`). |
 | `CHANGELOG.md` | Histórico e contexto das alterações. |
 
 ## Testes
@@ -215,6 +216,8 @@ confiável.
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+Testes de tela (Edge + Playwright, fora do CI) em [`tests/navegador/`](tests/navegador/).
 
 O workflow em `.github/workflows/checks.yml` verifica sintaxe e testes no GitHub
 Actions com Python 3.10 e 3.12.

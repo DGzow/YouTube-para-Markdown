@@ -1,50 +1,78 @@
-# Segundo cérebro: resumo, ideias e tags de cada vídeo
+# Segundo cérebro: cada transcrição vai também para o Obsidian, com tags
 
-Lê uma transcrição já salva e devolve o essencial dela: um resumo curto, as ideias
-principais (cada uma com o link para o ponto exato do vídeo) e as tags de assunto.
-É o primeiro passo para juntar os vídeos num cofre do Obsidian, onde dá para
-navegar por tema e cruzar o que vários vídeos dizem sobre o mesmo assunto.
+Toda transcrição feita no app é salva em **dois lugares**:
 
-Tudo roda **no seu computador**, com uma IA local (Ollama). Nada é enviado para
-serviço pago, e não há custo por vídeo.
+1. em `transcripts/`, como sempre;
+2. como **nota no cofre do Obsidian** (`H:\Meu Drive\Segundo Cérebro\Vídeos`), com as
+   **tags de assunto** já sugeridas.
 
-> **Estado atual (27/11/2026):** funciona pelo terminal, para testar a qualidade.
-> A tela no app (confirmar as tags com um clique) e a gravação no cofre vêm a seguir.
+Resumo, ideias principais e o resto são feitos depois, por outras ferramentas, em
+cima da nota no cofre. O app cuida só de levar a transcrição para lá e de classificar
+o assunto.
 
-## O que você recebe
+## O que aparece na tela
 
-| Parte | Como é |
-|---|---|
-| Resumo | 2 a 4 frases com a mensagem central do vídeo. |
-| Ideias | Até 8 frases que se entendem sozinhas, cada uma com o tempo do vídeo. |
-| Tags | De 2 a 6 assuntos, sempre tirados da sua lista de tags. |
-| Tags novas sugeridas | Até 2 assuntos que faltam na sua lista, com o motivo. Só entram se você acrescentar. |
-| Palavras-chave do YouTube | As que o criador cadastrou no vídeo, guardadas como vieram. |
+Depois que um vídeo é transcrito, o cartão dele ganha um painel:
+
+- **"Salvo no cofre: nome da nota"**, e por onde vieram as tags (IA local ou só o
+  dicionário).
+- **A lista inteira de tags**, como caixinhas. As sugeridas já vêm marcadas.
+- **Tags novas sugeridas**, se a IA achar que falta alguma na sua lista para descrever
+  o vídeo. Vêm desmarcadas, com o motivo.
+- Um campo para **digitar outra tag**.
+
+Mexeu em alguma coisa? Clique em **Atualizar tags**. A nota é regravada na hora. Uma
+tag nova que você marcar (ou digitar) passa a fazer parte da sua lista e aparece nos
+próximos vídeos.
+
+Numa playlist, cada vídeo entra no cofre sozinho, um depois do outro, sem precisar
+clicar em nada. As caixinhas servem só para corrigir.
 
 ## De onde vêm as tags
 
 1. **Palavras-chave do vídeo no YouTube.** O app busca as tags e hashtags que o
-   criador cadastrou e procura nelas (e no título) as palavras da sua lista de
+   criador cadastrou e procura nelas, e no título, as palavras da sua lista de
    sinônimos. Ex.: "livros" vira `leitura`; "claude code" vira `claude-code`. Essa
    parte não usa IA e acerta sempre que a palavra está lá.
-2. **A IA lê o vídeo** e completa com o que faltou, principalmente quando o criador
-   não cadastrou palavra-chave nenhuma (comum em aulas de playlist).
+2. **A IA local (Ollama)** lê o título, essas palavras e trechos da transcrição, e
+   completa o que faltou. Ela roda no seu computador: nada é enviado para fora, e não
+   há custo por vídeo. Leva de 5 a 30 segundos por vídeo.
 
 As tags do YouTube não viram tag do cofre direto: são feitas para a busca do site,
-com nome do canal, ano e dez variações da mesma palavra.
+com nome do canal, ano e dez variações da mesma palavra. Elas ficam guardadas na nota
+(propriedade `palavras_youtube`) para consulta.
 
-## Como usar (por enquanto, no terminal)
+## Como é a nota no cofre
 
-1. Deixe o **Ollama** aberto (ícone na bandeja, perto do relógio).
-2. Na pasta do app, rode:
+- **Propriedades** (o quadro do topo, no Obsidian): título, canal, link, duração, data
+  da transcrição, tags e palavras-chave do YouTube.
+- **Título, canal e link** para o vídeo.
+- **A transcrição completa**, com o tempo de cada trecho clicável.
 
-   ```
-   .venv\Scripts\python.exe cerebro.py "transcripts\avulsos\nome-do-video-ID.md"
-   ```
+O nome da nota é o título do vídeo. O canal vira um link (`[[Nome do canal]]`), que
+depois pode ganhar uma nota própria reunindo os vídeos dele.
 
-3. O resultado aparece na tela. Nada é gravado nem alterado.
+## Se o mesmo vídeo for transcrito de novo
 
-Um vídeo de 15 a 20 minutos leva de 20 segundos a 2 minutos.
+A nota **não é refeita**: o app atualiza só as propriedades (tags, data) e não toca no
+resto. Tudo o que outras ferramentas ou você escreverem na nota fica onde está.
+
+## Quando a IA não está disponível
+
+Se o Ollama estiver fechado, a nota vai para o cofre do mesmo jeito, com as tags do
+dicionário, e o painel avisa. Abra o Ollama pelo menu Iniciar para os próximos.
+
+## Levar ao cofre as transcrições antigas
+
+No terminal, na pasta do app:
+
+```
+.venv\Scripts\python.exe cofre.py            (só mostra a lista do que faria)
+.venv\Scripts\python.exe cofre.py --apply    (grava no cofre o que ainda não está lá)
+```
+
+`--refazer` sugere as tags de novo também para as notas que já estão no cofre (só as
+propriedades mudam).
 
 ## Ajustes que você mesmo faz
 
@@ -52,16 +80,14 @@ Todos na pasta `config/`, sem mexer em código:
 
 - **`tags.json`**: a lista de tags (com a explicação de quando usar cada uma) e os
   sinônimos que as disparam. Tag aparecendo em vídeo errado? Deixe a explicação mais
-  específica ou tire o sinônimo que está pegando demais.
-- **`correcoes.json`**: nomes que a legenda automática erra e que o resumo deve
-  escrever certo (ex.: "Cloud Code" → "Claude Code").
+  específica, ou tire o sinônimo que está pegando demais.
+- **`cerebro.json`**: onde fica o cofre e qual modelo do Ollama usar.
 
 ## Limites
 
 - A IA é pequena, para caber na placa de vídeo: às vezes acrescenta uma tag que não
-  tem a ver. Por isso a tela vai mostrar a lista inteira de tags para você marcar e
-  desmarcar antes de salvar.
-- Sem internet, a busca das palavras-chave do YouTube falha em silêncio e a análise
-  segue só com o texto.
-- Enquanto analisa, o modelo ocupa ~3 GB da placa de vídeo e ~1,2 GB de RAM, e é
+  tem a ver. Por isso as caixinhas.
+- Sem internet, a busca das palavras-chave do YouTube falha em silêncio, e a
+  sugestão segue só com o texto.
+- Enquanto sugere, o modelo ocupa ~3 GB da placa de vídeo e ~1,2 GB de RAM, e é
   descarregado 30 segundos depois.

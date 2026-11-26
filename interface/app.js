@@ -256,6 +256,7 @@ function renderCard(data) {
       '</div>' +
     '</div>' +
     '<pre class="preview">' + highlight(data.markdown) + '</pre>' +
+    '<div class="cerebro" hidden></div>' +
     '<div class="card-foot">' +
       '<button class="btn primary" data-act="dl">Baixar .md</button>' +
       '<button class="btn" data-act="copy">Copiar</button>' +
@@ -273,6 +274,135 @@ function renderCard(data) {
   };
 
   results.appendChild(card);
+  return card;   // a fila do segundo cérebro preenche a parte .cerebro deste cartão
+}
+
+// ---- segundo cérebro -------------------------------------------------------
+// Depois de transcrever, cada vídeo vai também para o cofre do Obsidian, com tags.
+// O servidor sugere as tags (dicionário + IA local) e grava a nota sozinho; aqui o
+// cartão mostra a lista inteira de tags em caixinhas, com as sugeridas marcadas,
+// para corrigir com um clique.
+//
+// `filaCerebro` é uma "corrente" de promessas: cada vídeo espera o anterior
+// terminar (.then encadeado). Assim a placa de vídeo nunca recebe dois pedidos de
+// uma vez, e a transcrição do próximo vídeo segue em paralelo.
+let filaCerebro = Promise.resolve();
+
+function cerebroEnfileirar(card, data) {
+  const caixa = card && card.querySelector('.cerebro');
+  if (!caixa || !data.saved_path) return;   // sem arquivo salvo, não há o que levar
+  caixa.hidden = false;
+  caixa.innerHTML = '<p class="cerebro-estado">' + ic('tag') +
+    'Segundo cérebro: na fila para sugerir as tags…</p>';
+  filaCerebro = filaCerebro.then(() => cerebroProcessar(caixa, data.video_id));
+}
+
+async function cerebroProcessar(caixa, videoId) {
+  caixa.innerHTML = '<p class="cerebro-estado">' + ic('tag') +
+    'Segundo cérebro: sugerindo as tags e salvando no cofre…</p>';
+  let r;
+  try {
+    r = await (await fetch('/api/cerebro/processar', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({video_id: videoId})
+    })).json();
+  } catch (err) {
+    r = {ok: false, error: 'O servidor local não respondeu.'};
+  }
+  if (!r.ok) {
+    caixa.innerHTML = '<p class="cerebro-estado erro">' + ic('tag') +
+      'Segundo cérebro: ' + esc(r.error) + '</p>';
+    return;
+  }
+  cerebroMontar(caixa, videoId, r);
+}
+
+// Desenha o painel de tags. Chamada de novo depois de "Atualizar tags", com a lista
+// já atualizada (uma tag nova aprovada passa a ser tag normal).
+function cerebroMontar(caixa, videoId, r) {
+  const marcadas = new Set(r.tags);
+  // as sugeridas primeiro, para ficarem à vista; depois o resto da lista
+  const ordem = r.tags.concat(r.todas_tags.filter(t => !marcadas.has(t)));
+
+  caixa.innerHTML =
+    '<p class="cerebro-estado ok">' + ic('check') + '<span>Salvo no cofre: <b></b>' +
+      '<span class="cerebro-por"></span></span></p>' +
+    (r.aviso ? '<p class="cerebro-aviso"></p>' : '') +
+    '<div class="tags-grade" role="group" aria-label="Tags do vídeo"></div>' +
+    '<div class="tags-novas" hidden><p class="tags-titulo">Tags novas sugeridas (entram na sua lista se marcar)</p></div>' +
+    '<div class="tags-acoes">' +
+      '<input type="text" class="tag-extra" placeholder="outra tag (ex.: causas-sociais)" aria-label="Acrescentar outra tag">' +
+      '<button type="button" class="btn" data-act="tags" disabled>Atualizar tags</button>' +
+    '</div>';
+
+  // textContent: nome de arquivo e aviso nunca viram HTML
+  caixa.querySelector('.cerebro-estado b').textContent = r.nota_nome;
+  caixa.querySelector('.cerebro-por').textContent =
+    r.tags_por === 'dicionario' ? ' · tags pelo dicionário' : ' · tags por ' + r.tags_por;
+  if (r.aviso) caixa.querySelector('.cerebro-aviso').textContent = r.aviso;
+
+  const grade = caixa.querySelector('.tags-grade');
+  ordem.forEach(tag => grade.appendChild(caixaDeTag(tag, marcadas.has(tag))));
+
+  const novas = caixa.querySelector('.tags-novas');
+  (r.tags_novas || []).forEach(n => {
+    const lab = caixaDeTag(n.tag, false);
+    lab.querySelector('input').dataset.nova = n.motivo || '';
+    const motivo = document.createElement('span');
+    motivo.className = 'tag-motivo';
+    motivo.textContent = n.motivo ? '— ' + n.motivo : '';
+    lab.appendChild(motivo);
+    novas.appendChild(lab);
+    novas.hidden = false;
+  });
+
+  const botao = caixa.querySelector('[data-act="tags"]');
+  const extra = caixa.querySelector('.tag-extra');
+  const liberar = () => { botao.disabled = false; };
+  // onchange (e não addEventListener) porque este painel é redesenhado a cada
+  // "Atualizar tags": addEventListener somaria um ouvinte novo na mesma caixa a cada vez.
+  caixa.onchange = liberar;
+  extra.addEventListener('input', liberar);   // o campo é recriado junto, então não acumula
+  extra.addEventListener('keydown', (e) => { if (e.key === 'Enter') botao.click(); });
+
+  botao.onclick = async () => {
+    const tags = [...caixa.querySelectorAll('input.caixa:checked')].map(cb => cb.value);
+    const novasMarcadas = [...caixa.querySelectorAll('input.caixa[data-nova]:checked')]
+      .map(cb => ({tag: cb.value, motivo: cb.dataset.nova}));
+    const digitada = extra.value.trim();
+    if (digitada) { tags.push(digitada); novasMarcadas.push({tag: digitada, motivo: ''}); }
+
+    botao.disabled = true; botao.textContent = 'Salvando…';
+    let res;
+    try {
+      res = await (await fetch('/api/cerebro/tags', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({video_id: videoId, tags: tags, novas: novasMarcadas})
+      })).json();
+    } catch (err) {
+      res = {ok: false, error: 'O servidor local não respondeu.'};
+    }
+    if (!res.ok) {
+      botao.disabled = false; botao.textContent = 'Atualizar tags';
+      toast(res.error); return;
+    }
+    toast(res.acrescentadas.length
+      ? 'Tags salvas. Nova na lista: ' + res.acrescentadas.join(', ')
+      : 'Tags salvas na nota');
+    cerebroMontar(caixa, videoId, {...r, tags: res.tags, tags_novas: [],
+      todas_tags: res.todas_tags, aviso: ''});
+  };
+}
+
+function caixaDeTag(tag, marcada) {
+  const lab = document.createElement('label');
+  lab.className = 'tag-op';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.className = 'caixa'; cb.value = tag; cb.checked = marcada;
+  const nome = document.createElement('span');
+  nome.textContent = tag;
+  lab.append(cb, nome);
+  return lab;
 }
 
 function renderBulk() {
@@ -467,8 +597,8 @@ async function transcrever(jobs) {
           timestamps: $('ts').checked, cookies: $('cookies').value, whisper: wh})
       });
       const data = await res.json();
-      renderCard(data);
-      if (data.ok) done.push(data);
+      const card = renderCard(data);
+      if (data.ok) { done.push(data); cerebroEnfileirar(card, data); }
       renderBulk();
     } catch (err) {
       renderCard({ok: false, error: 'O servidor local não respondeu. Confira o terminal onde o app.py está rodando.'});

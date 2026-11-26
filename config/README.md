@@ -5,8 +5,8 @@ análise já usa a versão nova.
 
 ## `tags.json`: a lista de tags do segundo cérebro
 
-Vocabulário fixo de assuntos usado por [cerebro.py](../cerebro.py) ao analisar um
-vídeo. Duas partes:
+Vocabulário fixo de assuntos usado por [cerebro.py](../cerebro.py) para sugerir as
+tags de cada vídeo. Duas partes:
 
 - **`tags`**: `"tag": "quando usar"`. O texto é a instrução que a IA lê.
 - **`sinonimos`**: `"tag": ["palavras", "que a indicam"]`. Se alguma aparece no
@@ -21,15 +21,20 @@ vídeo. Duas partes:
 - **A descrição é a instrução que a IA lê.** Tag sendo sugerida em vídeo errado?
   Deixe a descrição mais específica.
 - Quando a lista não cobre um vídeo, a IA devolve até 2 **tags novas sugeridas**,
-  com o motivo. Elas não entram sozinhas: você decide se acrescenta aqui.
+  com o motivo. Elas não entram sozinhas: marcando a caixinha no app, o próprio app
+  acrescenta a tag aqui (com o motivo como descrição).
 - Formato da tag: minúsculas, sem acento, palavras separadas por hífen
   (`vida-adulta`). O Obsidian usa esse texto como `#vida-adulta`.
 
-## `correcoes.json`: nomes que a legenda erra
+## `cerebro.json`: onde fica o cofre e qual IA usar
 
-`"erro": "certo"`, aplicado no resumo e nas ideias que a IA escreve. A legenda
-automática do YouTube ouve "Cloud Code" onde a pessoa disse "Claude Code", e a IA
-repete o erro. Vale a expressão inteira, sem diferenciar maiúscula.
+- `pasta_cofre`: a pasta do cofre do Obsidian (hoje `H:\Meu Drive\Segundo Cérebro`,
+  no Google Drive). Trocou de lugar ou de letra de unidade? Ajuste aqui.
+- `pasta_videos`: subpasta das notas de vídeo dentro do cofre.
+- `modelo`: modelo do Ollama que sugere as tags. Precisa estar baixado
+  (`ollama pull NOME`) e caber inteiro na placa de vídeo.
+
+Faltou o arquivo ou algum campo? O app usa os valores-padrão e segue funcionando.
 
 ## O que não fazer
 

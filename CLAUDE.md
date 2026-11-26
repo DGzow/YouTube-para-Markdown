@@ -22,14 +22,18 @@ trecho faz ao mexer no código.
 - `app.py`: servidor HTTP e rotas `/api/...`; página montada de `interface/`.
 - `extensao/lib/markdown.js`: **cópia em JS** da montagem do Markdown. Regra mudou no
   Python → muda lá também (os dois geram arquivo idêntico, conferido em 10/11/2026).
-- `cerebro.py`: segundo cérebro. Lê a transcrição e pede ao **Ollama local**
-  (`gemma3:4b`) resumo, ideias com tempo e tags. Tags vêm primeiro do dicionário de
-  sinônimos (`config/tags.json`) aplicado ao título + palavras-chave do YouTube (yt-dlp),
-  e a IA só completa. Cofre do Obsidian: `H:\Meu Drive\Segundo Cérebro` (Google Drive
-  realdaniel2209). Os `.md` de `transcripts/` nunca são editados (reprocessar sobrescreve).
-- `config/`: ajustes do usuário sem código (`tags.json`, `correcoes.json`).
+- **Segundo cérebro:** toda transcrição vai também para o cofre do Obsidian
+  (`H:\Meu Drive\Segundo Cérebro\Vídeos`, Google Drive realdaniel2209), com tags.
+  - `cerebro.py`: **só sugere tags** (resumo e ideias são de outras ferramentas, por
+    decisão do usuário). Dicionário de sinônimos sobre título + palavras-chave do YouTube
+    (yt-dlp) primeiro; **Ollama local** (`gemma3:4b`) completa a partir de uma amostra.
+  - `cofre.py`: grava a nota. **Nota existente: só as propriedades mudam, nunca o
+    corpo** (é onde terceiros escrevem). `YT_COFRE` troca o cofre (testes).
+  - Os `.md` de `transcripts/` nunca são editados (reprocessar sobrescreve).
+- `config/`: ajustes do usuário sem código (`tags.json`, `cerebro.json`).
 - Testes Python em `tests/` (CI); testes da extensão em `extensao/testes/`. A IA é
-  sempre simulada nos testes.
+  sempre simulada nos testes. Tela: `tests/navegador/` (Edge + Playwright, fora do CI;
+  cofre temporário, transcrição simulada).
 
 ## Padrão visual
 

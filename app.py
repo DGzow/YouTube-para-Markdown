@@ -36,6 +36,7 @@ except ImportError:
     )
     sys.exit(1)
 
+import cofre
 import transcricao_audio as audio
 import youtube_conta as conta
 
@@ -472,6 +473,19 @@ class Handler(BaseHTTPRequestHandler):
         corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
         self._send(200, corpo, "application/json; charset=utf-8")
 
+    def _ler_json(self) -> dict | None:
+        """Lê o corpo do pedido como JSON. Corpo inválido: responde 400 e devolve None."""
+        tamanho = int(self.headers.get("Content-Length", 0))
+        try:
+            dados = json.loads(self.rfile.read(tamanho) or b"{}")
+        except json.JSONDecodeError:
+            dados = None
+        if not isinstance(dados, dict):
+            self._send(400, json.dumps({"ok": False, "error": "Pedido inválido."}).encode(),
+                       "application/json")
+            return None
+        return dados
+
     def do_POST(self):
         if self.path == "/api/conta/entrar":
             print("  abrindo o login do Google no navegador...")
@@ -484,6 +498,30 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/conta/sair":
             conta.sair()
             self._json({"ok": True})
+            return
+
+        # Segundo cérebro: depois de cada transcrição, a página pede para pôr o vídeo no
+        # cofre (com tags sugeridas) e, se a pessoa mexer nas caixinhas, para regravar
+        # as tags. Só o ID do vídeo vem da tela; os caminhos são resolvidos aqui.
+        if self.path in ("/api/cerebro/processar", "/api/cerebro/tags"):
+            payload = self._ler_json()
+            if payload is None:
+                return
+            video_id = str(payload.get("video_id") or "")
+            try:
+                if self.path == "/api/cerebro/processar":
+                    print(f"  segundo cérebro: {video_id}")
+                    resultado = cofre.processar(video_id)
+                    if resultado.get("ok"):
+                        print(f"    -> cofre: {resultado['nota_nome']} "
+                              f"[{', '.join(resultado['tags'])}]")
+                else:
+                    resultado = cofre.atualizar_tags(
+                        video_id, list(payload.get("tags") or []),
+                        list(payload.get("novas") or []))
+            except Exception as exc:  # nunca derruba o servidor
+                resultado = {"ok": False, "error": f"Erro inesperado no segundo cérebro: {exc}"}
+            self._json(resultado)
             return
 
         if self.path not in ("/api/transcript", "/api/expand"):

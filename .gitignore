@@ -46,3 +46,7 @@ servidor.log
 extensao/node_modules/
 extensao/testes/saida/*
 !extensao/testes/saida/README.md
+
+# Testes de tela: fotos geradas
+tests/navegador/saida/*
+!tests/navegador/saida/README.md

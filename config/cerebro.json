@@ -1,0 +1,6 @@
+{
+  "_como_editar": "pasta_cofre: onde fica o cofre do Obsidian (o segundo cérebro). pasta_videos: subpasta das notas de vídeo dentro do cofre. modelo: modelo do Ollama usado na análise (precisa estar baixado: ollama pull NOME).",
+  "pasta_cofre": "H:\\Meu Drive\\Segundo Cérebro",
+  "pasta_videos": "Vídeos",
+  "modelo": "gemma3:4b"
+}
