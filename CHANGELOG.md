@@ -5,6 +5,52 @@ Todas as mudanças relevantes deste projeto. Formato baseado em
 
 ## [Não publicado]
 
+### Adicionado — motor do segundo cérebro: resumo, ideias e tags com IA local (27/11/2026)
+
+- **Pedido:** preparar as transcrições para um segundo cérebro no Obsidian (resumir,
+  organizar, base de conhecimento) e, ao transcrever, sugerir tags de assunto pelo
+  conteúdo do vídeo. Esta entrega é o motor; tela do app e gravação no cofre
+  (`H:\Meu Drive\Segundo Cérebro`, Google Drive realdaniel2209) vêm depois.
+- **Novo [`cerebro.py`](cerebro.py)** (só biblioteca padrão; testável por
+  `python cerebro.py arquivo.md`, que só imprime): lê a transcrição e devolve resumo,
+  até 8 ideias com o tempo do vídeo (vira link clicável), 2 a 6 tags e até 2 tags novas
+  sugeridas com o motivo. Vídeo acima de 3000 palavras é lido em blocos (ideias de cada
+  bloco, depois uma rodada que junta), porque a janela da IA na placa de 6 GB é de 8192
+  tokens.
+- **Por que IA local (Ollama) e não API paga:** escolha do usuário. Ollama 0.40.18
+  instalado pelo instalador oficial (assinatura conferida: Ollama Inc.). O `winget`
+  ficou a noite inteira parado no download, sem baixar nada.
+- **Por que `gemma3:4b` e não `qwen2.5:7b`:** testados nos mesmos 3 vídeos. O qwen
+  ocupava 5,4 GB, transbordava 21% para o processador e deixava o PC com 0,9 GB de RAM
+  livre. O gemma ocupa 2,9 GB, roda 100% na GPU e escreveu resumos mais específicos.
+- **Por que as tags vêm primeiro de um dicionário, e só depois da IA:** no primeiro
+  teste a IA errou feio (vídeo de storytelling marcado como relacionamentos, amizade e
+  hábitos; vídeo de Claude Code sem `claude-code`). Agora o app busca as palavras-chave
+  e hashtags que o criador cadastrou no YouTube (via `yt-dlp`) e procura nelas e no
+  título os sinônimos de `config/tags.json`: busca de palavra, sem IA, que acertou as
+  tags nos 3 vídeos. A IA recebe essas pistas e só completa. As tags do YouTube não
+  viram tag do cofre direto: são SEO (nome do canal, ano, dez variações da mesma
+  palavra) e vídeos de playlist vêm sem nenhuma.
+- **Por que tirar a trava `enum` das tags:** forçado a escolher da lista, o modelo de
+  7B pegava as primeiras tags em ordem. Agora a resposta é livre e o código descarta o
+  que não está na lista (depois de normalizar "Claude Code" para `claude-code`).
+- **Conferências em código, sem confiar no modelo:** tempo inventado é encaixado no
+  início do parágrafo certo; tempo em formato torto ("[00:39] - [01:18]") é aceito
+  (no primeiro teste metade das ideias perdeu o link por isso); "(00:39)" repetido no
+  fim da frase sai; máximo de 8 ideias (o gemma mandou 13).
+- **RAM no limite:** `keep_alive` de 30 s (o padrão do Ollama segura o modelo 5 min) e
+  `use_mmap: false`, que derrubou o `llama-server` de 3 GB para 1,2 GB de RAM com o
+  modelo 100% na placa.
+- **Nova pasta [`config/`](config/)**, editável sem mexer no código: `tags.json` (27
+  tags com a explicação de uso + sinônimos) e `correcoes.json` (nomes que a legenda
+  automática erra, como "Cloud Code" → "Claude Code", corrigidos no resumo e nas ideias).
+- **Testes:** `tests/test_cerebro.py` (11 testes, IA sempre simulada); CI passa a
+  compilar o `cerebro.py`. Documentação funcional em
+  [`docs/segundo-cerebro.md`](docs/segundo-cerebro.md).
+- **Sobre os 4 arquivos de `avulsos/` com ponto no início do nome:** renomeados à mão em
+  agosto (o `slugify` não gera ponto e os títulos não começam com ponto). Não afetam o
+  cofre, que dá nome próprio às notas.
+
 ### Alterado — extensão salva direto em `transcripts/avulsos/` (10/11/2026)
 
 - **Pedido:** o `.md` da extensão ir direto para a pasta do app, sem passar por Downloads.

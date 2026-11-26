@@ -206,6 +206,8 @@ confiável.
 | `youtube_conta.py` | Login com Google e listagem das playlists da conta. |
 | `transcricao_audio.py` | Fallback opcional com Whisper. |
 | `diagnostico.py` | Diagnóstico de dependências e vídeos problemáticos. |
+| `cerebro.py` | Segundo cérebro: resumo, ideias e tags de cada transcrição com IA local (Ollama). |
+| `config/` | Ajustes editáveis sem mexer no código, como a lista de tags (`tags.json`). |
 | `CHANGELOG.md` | Histórico e contexto das alterações. |
 
 ## Testes

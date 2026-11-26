@@ -22,7 +22,14 @@ trecho faz ao mexer no código.
 - `app.py`: servidor HTTP e rotas `/api/...`; página montada de `interface/`.
 - `extensao/lib/markdown.js`: **cópia em JS** da montagem do Markdown. Regra mudou no
   Python → muda lá também (os dois geram arquivo idêntico, conferido em 10/11/2026).
-- Testes Python em `tests/` (CI); testes da extensão em `extensao/testes/`.
+- `cerebro.py`: segundo cérebro. Lê a transcrição e pede ao **Ollama local**
+  (`gemma3:4b`) resumo, ideias com tempo e tags. Tags vêm primeiro do dicionário de
+  sinônimos (`config/tags.json`) aplicado ao título + palavras-chave do YouTube (yt-dlp),
+  e a IA só completa. Cofre do Obsidian: `H:\Meu Drive\Segundo Cérebro` (Google Drive
+  realdaniel2209). Os `.md` de `transcripts/` nunca são editados (reprocessar sobrescreve).
+- `config/`: ajustes do usuário sem código (`tags.json`, `correcoes.json`).
+- Testes Python em `tests/` (CI); testes da extensão em `extensao/testes/`. A IA é
+  sempre simulada nos testes.
 
 ## Padrão visual
 
@@ -30,8 +37,20 @@ Tokens em `interface/estilo.css` (claro `:root`, escuro `.dark`), repetidos em
 `extensao/popup/popup.css`. Sem cápsulas/selos. Contraste conferido por número.
 Tema do app: botão único com fade linear; o popup segue o tema do sistema.
 
+## Fluxo de Git
+
+`direto na main` (projeto anterior a 24/11/2026): commit + push na `main` a cada feature.
+
 ## Armadilhas
 
+- **PC com 16 GB de RAM sempre no limite e RTX 3050 de 6 GB: priorizar a GPU.** Modelo
+  do Ollama tem de caber 100% na placa (`ollama ps` → `100% GPU`). `qwen2.5:7b` não
+  coube (21% no processador). Manter `use_mmap: false` (sem ele o `llama-server` segura
+  +1,8 GB de RAM) e `keep_alive` curto.
+- **Não travar as tags com `enum` no `format` do Ollama:** o modelo pequeno passa a
+  escolher as primeiras da lista em ordem. Resposta livre + filtro no código.
+- O `winget install Ollama.Ollama` travou no download a noite inteira: baixar o
+  instalador do GitHub oficial e conferir a assinatura.
 - **Legenda do YouTube exige token anti-robô ("pot") desde 2025.** A URL de
   `captionTracks[].baseUrl` (`/api/timedtext`, com `exp=xpe`) volta **vazia** sem ele,
   e o token vale uma vez só (refazer a mesma URL também volta vazio). `get_transcript`

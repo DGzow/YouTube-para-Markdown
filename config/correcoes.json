@@ -1,0 +1,9 @@
+{
+  "_como_editar": "Trocas aplicadas no resumo e nas ideias que a IA escreve, para nomes que a legenda automática do YouTube erra. A esquerda é o erro, a direita o certo. Vale a expressão inteira, sem diferenciar maiúscula de minúscula.",
+  "correcoes": {
+    "Cloud Code": "Claude Code",
+    "Cloud MD": "CLAUDE.md",
+    "cloud.md": "CLAUDE.md",
+    "Jason Canvas": "JSON Canvas"
+  }
+}
